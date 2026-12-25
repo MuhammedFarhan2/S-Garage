@@ -209,7 +209,7 @@ function initVehicle() {
     const imageUrl = photo ? new URL(photo.src, window.location.href).href : ''
     const message = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${pageUrl.href}${imageUrl ? `\n\n${imageUrl}` : ''}`
 
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
   }
 
   function buildFilters() {
