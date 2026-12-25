@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
   })
 
   if (!verifyResponse.ok) {
-    let detail = ''
+    let detail = {}
     try {
       detail = await verifyResponse.json()
     } catch {}
@@ -35,6 +35,7 @@ module.exports = async function handler(req, res) {
     return res.status(401).json({
       error: 'Unauthorized: Firebase token verification failed. Check FIREBASE_WEB_API_KEY and session.',
       firebaseStatus: verifyResponse.status,
+      firebaseBody: detail,
     })
   }
 
