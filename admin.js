@@ -114,15 +114,6 @@ async function uploadFileToCloudinary(dataUrl) {
   const result = await response.json()
   return { url: result.url, publicId: result.publicId }
 }
-      }
-    } catch {}
-    console.error('Cloudinary upload failed', response.status, message)
-    throw new Error(message)
-  }
-
-  const result = await response.json()
-  return { url: result.secure_url, publicId: result.public_id }
-}
 
 async function addPhotoFiles(fileList, group) {
   for (const file of [...fileList]) {
