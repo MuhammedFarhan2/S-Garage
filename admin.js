@@ -95,15 +95,27 @@ async function getUploadSignature() {
     },
     body: JSON.stringify({}),
   })
-  if (!response.ok) throw new Error('Could not prepare upload.')
+  if (!response.ok) {
+    let message = 'Could not prepare upload.'
+    try {
+      const data = await response.json()
+      if (data.error) message = data.error
+    } catch {}
+    throw new Error(message)
+  }
   return response.json()
 }
 
-async function uploadFileToCloudinary(file) {
+function dataUrlToBlob(dataUrl) {
+  return fetch(dataUrl).then((response) => response.blob())
+}
+
+async function uploadFileToCloudinary(dataUrl) {
   if (!window.CLOUDINARY_CLOUD_NAME) throw new Error('Cloudinary is not configured.')
   const signature = await getUploadSignature()
+  const blob = await dataUrlToBlob(dataUrl)
   const formData = new FormData()
-  formData.append('file', file)
+  formData.append('file', blob, 'photo.jpg')
   formData.append('api_key', signature.api_key)
   formData.append('timestamp', signature.timestamp)
   formData.append('signature', signature.signature)
@@ -113,7 +125,14 @@ async function uploadFileToCloudinary(file) {
     method: 'POST',
     body: formData,
   })
-  if (!response.ok) throw new Error('Cloudinary upload failed.')
+  if (!response.ok) {
+    let message = 'Cloudinary upload failed.'
+    try {
+      const data = await response.json()
+      if (data && data.error && data.error.message) message = data.error.message
+    } catch {}
+    throw new Error(message)
+  }
 
   const result = await response.json()
   return { url: result.secure_url, publicId: result.public_id }
@@ -332,14 +351,14 @@ form.addEventListener('submit', async (event) => {
   try {
     for (const item of photoItems) {
       if (item.file) {
-        const uploaded = await uploadFileToCloudinary(item.file)
+        const uploaded = await uploadFileToCloudinary(item.src)
         uploadedPhotos.push({ src: uploaded.url, name: item.name, group: item.group })
       } else {
         uploadedPhotos.push({ src: item.src, name: item.name, group: item.group })
       }
     }
   } catch (error) {
-    showError('One of the photos could not be uploaded. Check Cloudinary configuration and try again.')
+    showError(`Photo upload failed: ${error.message}. Check Cloudinary configuration and try again.`)
     return
   }
 
