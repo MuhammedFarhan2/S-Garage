@@ -20,11 +20,14 @@ module.exports = async function handler(req, res) {
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : ''
   if (!token) return res.status(401).json({ error: 'Unauthorized: please log in again.' })
 
-  const verifyResponse = await fetch(`https://securetoken.googleapis.com/v1/check?key=${process.env.FIREBASE_WEB_API_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `id_token=${encodeURIComponent(token)}`,
-  })
+const verifyResponse = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${process.env.FIREBASE_WEB_API_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: token }),
+    },
+  )
 
   if (!verifyResponse.ok) {
     let detail = {}
@@ -37,6 +40,12 @@ module.exports = async function handler(req, res) {
       firebaseStatus: verifyResponse.status,
       firebaseBody: detail,
     })
+  }
+
+  const data = await verifyResponse.json()
+  const user = data.users?.[0]
+  if (!user || user.email !== process.env.ADMIN_EMAIL) {
+    return res.status(403).json({ error: 'Forbidden: this account is not the configured admin.' })
   }
 
   const claims = await verifyResponse.json()
