@@ -27,8 +27,15 @@ module.exports = async function handler(req, res) {
   })
 
   if (!verifyResponse.ok) {
-    console.error('Firebase token verification failed', verifyResponse.status)
-    return res.status(401).json({ error: 'Unauthorized: invalid or expired session. Log in again.' })
+    let detail = ''
+    try {
+      detail = await verifyResponse.json()
+    } catch {}
+    console.error('Firebase token verification failed', verifyResponse.status, detail)
+    return res.status(401).json({
+      error: 'Unauthorized: Firebase token verification failed. Check FIREBASE_WEB_API_KEY and session.',
+      firebaseStatus: verifyResponse.status,
+    })
   }
 
   const claims = await verifyResponse.json()
