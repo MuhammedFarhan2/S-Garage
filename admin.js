@@ -84,59 +84,36 @@ function renderPreviews() {
   }
 }
 
-async function getUploadSignature() {
-  if (!auth.currentUser) throw new Error('Please log in again.')
-  const token = await auth.currentUser.getIdToken()
-  const response = await fetch('/api/upload-signature', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({}),
-  })
-  if (!response.ok) {
-    let message = 'Could not prepare upload.'
-    try {
-      const data = await response.json()
-      if (data.error) message = data.error
-    } catch {}
-    throw new Error(message)
-  }
-  return response.json()
-}
-
 function dataUrlToBlob(dataUrl) {
   return fetch(dataUrl).then((response) => response.blob())
 }
 
 async function uploadFileToCloudinary(dataUrl) {
-  if (!window.CLOUDINARY_CLOUD_NAME) throw new Error('Cloudinary cloud name is not configured.')
-  if (!window.CLOUDINARY_UPLOAD_PRESET) throw new Error('Cloudinary upload preset is not configured.')
-  const signature = await getUploadSignature()
+  if (!auth.currentUser) throw new Error('Please log in again.')
+  const token = await auth.currentUser.getIdToken()
   const blob = await dataUrlToBlob(dataUrl)
   const formData = new FormData()
   formData.append('file', blob, 'photo.jpg')
-  formData.append('api_key', signature.api_key)
-  formData.append('timestamp', signature.timestamp)
-  formData.append('signature', signature.signature)
-  formData.append('upload_preset', window.CLOUDINARY_UPLOAD_PRESET)
 
-  const response = await fetch(`https://api.cloudinary.com/v1_2/${window.CLOUDINARY_CLOUD_NAME}/image/upload`, {
+  const response = await fetch('/api/upload-image', {
     method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
     body: formData,
   })
+
   if (!response.ok) {
-    let message = `Cloudinary upload failed (HTTP ${response.status})`
+    let message = `Upload failed (HTTP ${response.status})`
     try {
-      const text = await response.text()
-      if (text) {
-        try {
-          const data = JSON.parse(text)
-          message = data?.error?.message || text
-        } catch {
-          message = text
-        }
+      const data = await response.json()
+      if (data.error) message = data.error
+    } catch {}
+    console.error('Upload failed', response.status, message)
+    throw new Error(message)
+  }
+
+  const result = await response.json()
+  return { url: result.url, publicId: result.publicId }
+}
       }
     } catch {}
     console.error('Cloudinary upload failed', response.status, message)

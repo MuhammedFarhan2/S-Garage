@@ -1,5 +1,8 @@
 {
   "name": "s-garage",
   "private": true,
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "dependencies": {
+    "busboy": "^1.6.0"
+  }
 }
