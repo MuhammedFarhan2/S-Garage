@@ -111,7 +111,8 @@ function dataUrlToBlob(dataUrl) {
 }
 
 async function uploadFileToCloudinary(dataUrl) {
-  if (!window.CLOUDINARY_CLOUD_NAME) throw new Error('Cloudinary is not configured.')
+  if (!window.CLOUDINARY_CLOUD_NAME) throw new Error('Cloudinary cloud name is not configured.')
+  if (!window.CLOUDINARY_UPLOAD_PRESET) throw new Error('Cloudinary upload preset is not configured.')
   const signature = await getUploadSignature()
   const blob = await dataUrlToBlob(dataUrl)
   const formData = new FormData()
