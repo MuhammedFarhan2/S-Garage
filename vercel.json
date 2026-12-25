@@ -4,6 +4,6 @@
     { "source": "/home", "destination": "/home.html" },
     { "source": "/detail", "destination": "/detail.html" },
     { "source": "/fht2612dh54dty", "destination": "/admin.html" },
-    { "source": "/fht2612dh54dty/:path*", "destination": "/admin.html" }
+    { "source": "/fht2612dh54dty/", "destination": "/admin.html" }
   ]
 }
