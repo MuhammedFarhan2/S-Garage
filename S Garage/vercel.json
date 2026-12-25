@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/home.html" },
+    { "source": "/home", "destination": "/home.html" },
+    { "source": "/detail", "destination": "/detail.html" },
+    { "source": "/admin", "destination": "/admin.html" }
+  ]
+}

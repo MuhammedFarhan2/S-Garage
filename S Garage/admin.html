@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add a car — S Garage</title>
+    <link rel="icon" href="favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="sheet-header">
+      <div class="bounds sheet-header-inner">
+        <a class="brand" href="home">
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="5" fill="#25241f"/><text x="16" y="22" text-anchor="middle" font-family="'Playfair Display', Georgia, serif" font-size="22" font-weight="700" fill="#d7bc89">S</text></svg>
+          S Garage
+        </a>
+        <div class="sheet-actions">
+          <a class="icon-btn" href="home" aria-label="Back to listings">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="bounds sheet-main admin-main">
+      <h1 class="admin-title" id="form-title">Manage cars</h1>
+      <p class="admin-sub" id="form-sub">Click the + in Saved cars to add a car, or click a saved car to edit or delete it.</p>
+
+      <section class="admin-card" aria-label="Saved cars">
+        <button type="button" class="add-box" id="add-car-box" aria-controls="car-form" aria-label="Add a car">
+          <span aria-hidden="true">+</span>
+        </button>
+
+        <form class="admin-form" id="car-form" novalidate hidden>
+          <label class="span-2">
+            Name
+            <input name="name" type="text" maxlength="120" placeholder="Porsche 911 Carrera GTS" required />
+          </label>
+
+          <label>
+            Price (₹)
+            <input name="price" type="number" min="0" step="1" placeholder="109950" required />
+          </label>
+
+          <label>
+            Kilometer Driven (km)
+            <input name="mileage" type="number" min="0" step="1" placeholder="18400" required />
+          </label>
+
+          <label>
+            Model year
+            <input name="year" type="number" min="1900" max="2100" step="1" placeholder="2021" required />
+          </label>
+
+          <label>
+            Transmission
+            <select name="transmission">
+              <option>Automatic</option>
+              <option>Manual</option>
+              <option>CVT</option>
+              <option>Electric</option>
+              <option>Other</option>
+            </select>
+          </label>
+
+          <label>
+            Fuel type
+            <select name="fuel">
+              <option>Petrol</option>
+              <option>Diesel</option>
+              <option>Electric</option>
+              <option>Hybrid</option>
+              <option>Other</option>
+            </select>
+          </label>
+
+<label>
+            Body style
+            <select name="body">
+              <option>Hatchback</option>
+              <option>Sedan</option>
+              <option>SUV</option>
+              <option>MUV / MPV</option>
+            </select>
+          </label>
+
+          <label>
+            Ownership
+            <select name="ownership">
+              <option>First Owner</option>
+              <option>Second Owner</option>
+              <option>Third Owner</option>
+              <option>Fourth Owner or More</option>
+            </select>
+          </label>
+
+          <label>
+            Accident History
+            <select name="accident">
+              <option>Yes</option>
+              <option selected>No</option>
+            </select>
+          </label>
+
+          <label>
+            Tyre Condition (%)
+            <input name="tyre" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="80" />
+          </label>
+
+          <fieldset class="span-2 features-field">
+            <legend>Vehicle Features</legend>
+            <div class="features-grid">
+              <label class="feature-check"><input type="checkbox" name="feature" value="ABS" /> ABS</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Airbags" /> Airbags</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Alloy Wheels" /> Alloy Wheels</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Reverse Camera" /> Reverse Camera</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Parking Sensors" /> Parking Sensors</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Power Windows" /> Power Windows</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Central Locking" /> Central Locking</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Android Stereo" /> Android Stereo</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Climate Control AC" /> Climate Control AC</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Steering Controls" /> Steering Controls</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Fog Lamps" /> Fog Lamps</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Push Button Start" /> Push Button Start</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Leather Seats" /> Leather Seats</label>
+              <label class="feature-check"><input type="checkbox" name="feature" value="Sunroof" /> Sunroof</label>
+            </div>
+          </fieldset>
+
+          <label class="span-2 photo-field">
+            Exterior photos
+            <input name="exteriorPhotos" type="file" accept="image/*" multiple />
+          </label>
+          <div class="photo-previews span-2" id="exterior-previews" aria-label="Selected exterior photos"></div>
+
+          <label class="span-2 photo-field">
+            Interior photos
+            <input name="interiorPhotos" type="file" accept="image/*" multiple />
+          </label>
+          <div class="photo-previews span-2" id="interior-previews" aria-label="Selected interior photos"></div>
+
+                    <p class="admin-error" id="form-error" role="alert" hidden></p>
+
+          <div class="admin-actions span-2">
+            <button type="submit" id="submit-btn" class="contact-btn admin-submit">Add car</button>
+            <button type="button" id="cancel-edit" class="icon-btn" aria-label="Cancel" hidden>Cancel</button>
+          </div>
+        </form>
+
+        <p class="admin-success page-status" id="page-status" role="status" hidden></p>
+
+        <div id="saved-cars"></div>
+      </section>
+    </main>
+
+    <script src="store.js"></script>
+    <script src="admin.js"></script>
+  </body>
+</html>
