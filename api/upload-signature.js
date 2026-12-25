@@ -48,11 +48,6 @@ const verifyResponse = await fetch(
     return res.status(403).json({ error: 'Forbidden: this account is not the configured admin.' })
   }
 
-  const claims = await verifyResponse.json()
-  if (claims.email !== process.env.ADMIN_EMAIL) {
-    return res.status(403).json({ error: 'Forbidden: this account is not the configured admin.' })
-  }
-
   const timestamp = Math.floor(Date.now() / 1000)
   const preset = process.env.CLOUDINARY_UPLOAD_PRESET || 'sgarage'
   const params = { timestamp, upload_preset: preset }
