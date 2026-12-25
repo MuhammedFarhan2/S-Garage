@@ -127,11 +127,19 @@ async function uploadFileToCloudinary(dataUrl) {
     body: formData,
   })
   if (!response.ok) {
-    let message = 'Cloudinary upload failed.'
+    let message = `Cloudinary upload failed (HTTP ${response.status})`
     try {
-      const data = await response.json()
-      if (data && data.error && data.error.message) message = data.error.message
+      const text = await response.text()
+      if (text) {
+        try {
+          const data = JSON.parse(text)
+          message = data?.error?.message || text
+        } catch {
+          message = text
+        }
+      }
     } catch {}
+    console.error('Cloudinary upload failed', response.status, message)
     throw new Error(message)
   }
 
