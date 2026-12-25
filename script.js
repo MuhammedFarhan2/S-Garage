@@ -41,8 +41,20 @@ function attachImageFallback(root) {
 
 /* ---------- Home page ---------- */
 
-function renderCards() {
-  const cars = loadCars()
+async function renderCards() {
+  let cars = []
+  try {
+    cars = await loadCars()
+  } catch (error) {
+    cardsGrid.innerHTML = `
+      <div class="empty-state cards-empty">
+        ${icon('image', 32)}
+        <h3>Could not load cars</h3>
+        <p>Check the Firebase configuration and your connection.</p>
+      </div>`
+    return
+  }
+
   if (cars.length === 0) {
     cardsGrid.innerHTML = `
       <div class="empty-state cards-empty">
@@ -73,8 +85,8 @@ function renderCards() {
 
 /* ---------- Vehicle page ---------- */
 
-function initVehicle() {
-  const car = getCar(new URLSearchParams(window.location.search).get('id'))
+async function initVehicle() {
+  const car = await getCar(new URLSearchParams(window.location.search).get('id'))
   if (!car) {
     window.location.replace('home')
     return

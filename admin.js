@@ -11,8 +11,16 @@ const exteriorPreviews = document.getElementById('exterior-previews')
 const interiorPreviews = document.getElementById('interior-previews')
 const errorEl = document.getElementById('form-error')
 const listEl = document.getElementById('saved-cars')
+const loginScreen = document.getElementById('login-screen')
+const loginForm = document.getElementById('login-form')
+const loginEmail = document.getElementById('login-email')
+const loginPassword = document.getElementById('login-password')
+const loginError = document.getElementById('login-error')
+const adminMain = document.querySelector('.sheet-main')
 
 const DEFAULT_SUB = 'Click the + in Saved cars to add a car, or click a saved car to edit or delete it.'
+
+const auth = firebase.auth()
 
 let photoItems = []
 let editingId = null
@@ -76,13 +84,48 @@ function renderPreviews() {
   }
 }
 
+async function getUploadSignature() {
+  if (!auth.currentUser) throw new Error('Please log in again.')
+  const token = await auth.currentUser.getIdToken()
+  const response = await fetch('/api/upload-signature', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({}),
+  })
+  if (!response.ok) throw new Error('Could not prepare upload.')
+  return response.json()
+}
+
+async function uploadFileToCloudinary(file) {
+  if (!window.CLOUDINARY_CLOUD_NAME) throw new Error('Cloudinary is not configured.')
+  const signature = await getUploadSignature()
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('api_key', signature.api_key)
+  formData.append('timestamp', signature.timestamp)
+  formData.append('signature', signature.signature)
+  formData.append('upload_preset', window.CLOUDINARY_UPLOAD_PRESET)
+
+  const response = await fetch(`https://api.cloudinary.com/v1_2/${window.CLOUDINARY_CLOUD_NAME}/image/upload`, {
+    method: 'POST',
+    body: formData,
+  })
+  if (!response.ok) throw new Error('Cloudinary upload failed.')
+
+  const result = await response.json()
+  return { url: result.secure_url, publicId: result.public_id }
+}
+
 async function addPhotoFiles(fileList, group) {
   for (const file of [...fileList]) {
     if (!isImage(file)) continue
     try {
       const src = await fileToDataUrl(file)
       const groupCount = photoItems.filter((item) => item.group === group).length
-      photoItems.push({ src, name: `${group} ${groupCount + 1}`, group })
+      photoItems.push({ src, file, name: `${group} ${groupCount + 1}`, group })
     } catch {
       showError('One of the images could not be read. Try another file.')
       return
@@ -103,8 +146,14 @@ interiorInput.addEventListener('change', () => {
   })
 })
 
-function renderSaved() {
-  const cars = loadCars()
+async function renderSaved() {
+  let cars = []
+  try {
+    cars = await loadCars()
+  } catch (error) {
+    listEl.innerHTML = '<p class="admin-empty">Could not load cars. Check Firebase configuration.</p>'
+    return
+  }
 
   if (cars.length === 0) {
     listEl.innerHTML = '<p class="admin-empty">No cars saved yet.</p>'
@@ -131,9 +180,12 @@ function renderSaved() {
   `).join('')
 }
 
-function startEdit(id) {
-  const car = getCar(id)
-  if (!car) return
+async function startEdit(id) {
+  const car = await getCar(id)
+  if (!car) {
+    showPageStatus('That car no longer exists. Refresh the page.')
+    return
+  }
 
   editingId = id
   form.elements['name'].value = car.name
@@ -146,9 +198,6 @@ function startEdit(id) {
   form.elements.ownership.value = car.ownership || 'First Owner'
   form.elements.accident.value = car.accident || 'No'
   form.elements.tyre.value = car.tyre ?? ''
-  form.querySelectorAll('input[name="feature"]').forEach((checkbox) => {
-    checkbox.checked = Array.isArray(car.features) && car.features.includes(checkbox.value)
-  })
 
   photoItems = car.photos.map((photo) => ({
     src: photo.src,
@@ -192,17 +241,22 @@ function closeForm() {
   addBox.hidden = false
 }
 
-listEl.addEventListener('click', (event) => {
+listEl.addEventListener('click', async (event) => {
   const deleteButton = event.target.closest('[data-delete]')
   if (deleteButton) {
     const id = deleteButton.dataset.delete
     if (!window.confirm('Delete this listing?')) return
-    saveCars(loadCars().filter((car) => car.id !== id))
+    try {
+      await deleteCar(id)
+    } catch (error) {
+      showPageStatus('Could not delete the car.')
+      return
+    }
     if (editingId === id) {
       enterAddMode()
       closeForm()
     }
-    renderSaved()
+    await renderSaved()
     return
   }
 
@@ -211,7 +265,7 @@ listEl.addEventListener('click', (event) => {
   if (!editButton && !row) return
 
   const id = editButton ? editButton.dataset.edit : row.dataset.id
-  startEdit(id)
+  await startEdit(id)
 })
 
 addBox.addEventListener('click', () => {
@@ -268,14 +322,29 @@ form.addEventListener('submit', async (event) => {
     return
   }
 
-  const existing = editingId ? getCar(editingId) : null
+  const existing = editingId ? await getCar(editingId) : null
   if (editingId && !existing) {
     showError('That car no longer exists. Refresh the page.')
     return
   }
 
+  const uploadedPhotos = []
+  try {
+    for (const item of photoItems) {
+      if (item.file) {
+        const uploaded = await uploadFileToCloudinary(item.file)
+        uploadedPhotos.push({ src: uploaded.url, name: item.name, group: item.group })
+      } else {
+        uploadedPhotos.push({ src: item.src, name: item.name, group: item.group })
+      }
+    }
+  } catch (error) {
+    showError('One of the photos could not be uploaded. Check Cloudinary configuration and try again.')
+    return
+  }
+
   const car = {
-    id: editingId || createId(),
+    id: editingId || undefined,
     name,
     price,
     mileage,
@@ -287,40 +356,45 @@ form.addEventListener('submit', async (event) => {
     accident,
     tyre,
     features,
-    photos: photoItems.map((item) => ({
-      src: item.src,
-      name: item.name,
-      group: item.group,
-    })),
+    photos: uploadedPhotos,
     createdAt: existing ? existing.createdAt : Date.now(),
     updatedAt: Date.now(),
   }
 
-  const cars = loadCars()
-  if (editingId) {
-    const index = cars.findIndex((item) => item.id === editingId)
-    if (index === -1) {
-      showError('That car no longer exists. Refresh the page.')
-      return
-    }
-    cars[index] = car
-  } else {
-    cars.unshift(car)
-  }
-
   try {
-    saveCars(cars)
-  } catch {
-    showError('That photo is too large to save here. Try smaller or fewer photos.')
+    await saveCar(car)
+  } catch (error) {
+    showError('Could not save the car. Check Firebase configuration and permissions.')
     return
   }
 
   const wasEditing = Boolean(editingId)
   enterAddMode()
   closeForm()
-  renderSaved()
+  await renderSaved()
   showPageStatus(wasEditing ? 'Changes saved.' : 'Car added.')
   window.scrollTo({ top: 0, behavior: 'smooth' })
+})
+
+auth.onAuthStateChanged((user) => {
+  if (user) {
+    loginScreen.hidden = true
+    adminMain.hidden = false
+    renderSaved()
+  } else {
+    loginScreen.hidden = false
+    adminMain.hidden = true
+    listEl.innerHTML = '<p class="admin-empty">Log in to manage cars.</p>'
+  }
+})
+
+loginForm.addEventListener('submit', (event) => {
+  event.preventDefault()
+  loginError.hidden = true
+  auth.signInWithEmailAndPassword(loginEmail.value.trim(), loginPassword.value).catch(() => {
+    loginError.textContent = 'Invalid email or password.'
+    loginError.hidden = false
+  })
 })
 
 renderSaved()

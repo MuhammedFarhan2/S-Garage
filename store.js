@@ -1,50 +1,51 @@
-const STORAGE_KEY = 'motorvault.cars.v1'
+const COLLECTION = 'cars'
 
-const SAMPLE_CAR = {
-  id: 'sample-911',
-  name: 'Porsche 911 Carrera GTS',
-  price: 109950,
-  mileage: 18400,
-  year: 2021,
-  transmission: 'Automatic',
-  fuel: 'Petrol',
-  body: 'Coupé',
-  engine: '3.0L twin-turbo flat-six',
-  photos: [
-    { src: 'vehicles/911-front.webp', name: 'Front three-quarter', group: 'Exterior' },
-    { src: 'vehicles/911-rear.webp', name: 'Rear three-quarter', group: 'Exterior' },
-    { src: 'vehicles/911-wheel.webp', name: 'Front wheel detail', group: 'Exterior', crop: true },
-    { src: 'vehicles/911-trim.webp', name: 'Rear trim detail', group: 'Exterior', crop: true },
-  ],
-}
-
-function loadCars() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === null) {
-      saveCars([SAMPLE_CAR])
-      return [SAMPLE_CAR]
-    }
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return [SAMPLE_CAR]
-    return parsed.filter((car) => car && Array.isArray(car.photos) && car.photos.length > 0)
-  } catch {
-    return [SAMPLE_CAR]
+function normalizeCar(id, data) {
+  return {
+    id,
+    name: data.name || '',
+    price: Number(data.price) || 0,
+    mileage: Number(data.mileage) || 0,
+    year: Number(data.year) || new Date().getFullYear(),
+    transmission: data.transmission || 'Other',
+    fuel: data.fuel || 'Other',
+    body: data.body || 'Other',
+    ownership: data.ownership || 'First Owner',
+    accident: data.accident || 'No',
+    tyre: data.tyre === undefined || data.tyre === null || data.tyre === '' ? '' : Number(data.tyre),
+    features: Array.isArray(data.features) ? data.features : [],
+    photos: Array.isArray(data.photos) ? data.photos.filter((photo) => photo && photo.src) : [],
+    createdAt: data.createdAt || Date.now(),
+    updatedAt: data.updatedAt || Date.now(),
   }
 }
 
-function saveCars(cars) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(cars))
+async function loadCars() {
+  if (!window.db) throw new Error('Firebase is not configured.')
+  const snapshot = await window.db.collection(COLLECTION).get()
+  return snapshot.docs
+    .map((doc) => normalizeCar(doc.id, doc.data()))
+    .sort((a, b) => b.createdAt - a.createdAt)
 }
 
-function getCar(id) {
-  if (!id) return null
-  return loadCars().find((car) => car.id === id) || null
+async function getCar(id) {
+  if (!id || !window.db) return null
+  const snapshot = await window.db.collection(COLLECTION).doc(id).get()
+  return snapshot.exists ? normalizeCar(id, snapshot.data()) : null
 }
 
-function createId() {
-  if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID()
-  return `car-${Date.now()}-${Math.random().toString(16).slice(2)}`
+async function saveCar(car) {
+  if (!window.db) throw new Error('Firebase is not configured.')
+  const ref = car.id ? window.db.collection(COLLECTION).doc(car.id) : window.db.collection(COLLECTION).doc()
+  const id = car.id || ref.id
+  const data = { ...car, id, updatedAt: Date.now() }
+  await ref.set(data, { merge: true })
+  return id
+}
+
+async function deleteCar(id) {
+  if (!window.db) throw new Error('Firebase is not configured.')
+  await window.db.collection(COLLECTION).doc(id).delete()
 }
 
 function fileToDataUrl(file, maxDim = 1600, quality = 0.75) {
