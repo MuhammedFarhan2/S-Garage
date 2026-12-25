@@ -3,6 +3,7 @@
     { "source": "/", "destination": "/home.html" },
     { "source": "/home", "destination": "/home.html" },
     { "source": "/detail", "destination": "/detail.html" },
-    { "source": "/admin", "destination": "/admin.html" }
+    { "source": "/panel-udfhbhsbvhdf", "destination": "/admin.html" },
+    { "source": "/panel-udfhbhsbvhdf/:path*", "destination": "/admin.html" }
   ]
 }

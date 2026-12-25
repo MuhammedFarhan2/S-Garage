@@ -1,7 +1,7 @@
 import { next } from '@vercel/functions'
 
 export const config = {
-  matcher: ['/admin', '/admin.html', '/admin/:path*'],
+  matcher: ['/panel-udfhbhsbvhdf', '/panel-udfhbhsbvhdf/:path*', '/admin.html'],
 }
 
 export default function middleware(request) {
@@ -39,7 +39,7 @@ function unauthorized() {
   return new Response('Authentication required', {
     status: 401,
     headers: {
-      'WWW-Authenticate': 'Basic realm="Admin area", charset="UTF-8"',
+      'WWW-Authenticate': 'Basic realm="Panel area", charset="UTF-8"',
       'Cache-Control': 'no-store',
     },
   })
