@@ -48,8 +48,7 @@ function renderCards() {
       <div class="empty-state cards-empty">
         ${icon('image', 32)}
         <h3>No cars yet</h3>
-        <p>Upload the first vehicle to see it here.</p>
-        <a class="contact-btn" href="admin">Add car</a>
+        <p>No cars are listed here.</p>
       </div>`
     return
   }
