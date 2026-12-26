@@ -233,17 +233,19 @@ async function initVehicle() {
     return true
   }
 
-  function shareToWhatsApp(onShared) {
-    const photo = currentPhoto() || photos.find((item) => !item.src.startsWith('data:')) || photos[0]
+  function shareToWhatsApp(onShared, phone, mode) {
+    const photo = photos[0]
     const pageUrl = new URL(window.location.href)
     pageUrl.searchParams.set('id', car.id)
     pageUrl.hash = ''
-    const interested = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${pageUrl.href}`
+    const link = pageUrl.href
     const imageUrl = photo ? new URL(photo.src, window.location.href).href : ''
-    const fallbackMessage = `${interested}${imageUrl ? `\n\n${imageUrl}` : ''}`
-    const fallback = () => window.open(`https://api.whatsapp.com/send?phone=917736141430&text=${encodeURIComponent(fallbackMessage)}`, '_blank', 'noopener')
+    const interested = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${link}`
+    const shareText = mode === 'contact' ? interested : link
+    const fallbackMessage = mode === 'contact' ? `${interested}${imageUrl ? `\n\n${imageUrl}` : ''}` : link
+    const fallback = () => window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(fallbackMessage)}`, '_blank', 'noopener')
 
-    shareCarImage(photo, interested)
+    shareCarImage(photo, shareText)
       .then((shared) => {
         if (shared) {
           onShared?.()
@@ -258,15 +260,7 @@ async function initVehicle() {
   }
 
   function openCarOnWhatsApp() {
-    const pageUrl = new URL(window.location.href)
-    pageUrl.searchParams.set('id', car.id)
-    pageUrl.hash = ''
-
-    const photo = currentPhoto() || photos.find((item) => !item.src.startsWith('data:')) || photos[0]
-    const imageUrl = photo ? new URL(photo.src, window.location.href).href : ''
-    const message = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${pageUrl.href}${imageUrl ? `\n\n${imageUrl}` : ''}`
-
-    window.open(`https://api.whatsapp.com/send?phone=919876543210&text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    shareToWhatsApp(undefined, '919876543210', 'contact')
   }
 
   function buildFilters() {
@@ -462,7 +456,7 @@ async function initVehicle() {
   wireDialog(shareDialog, shareCloseBtn)
 
   shareImageBtn.addEventListener('click', () => {
-    shareToWhatsApp(() => closeDialog(shareDialog))
+    shareToWhatsApp(() => closeDialog(shareDialog), '917736141430', 'link')
   })
 
   document.addEventListener('keydown', (e) => {
