@@ -258,7 +258,15 @@ async function initVehicle() {
   }
 
   function openCarOnWhatsApp() {
-    shareToWhatsApp()
+    const pageUrl = new URL(window.location.href)
+    pageUrl.searchParams.set('id', car.id)
+    pageUrl.hash = ''
+
+    const photo = currentPhoto() || photos.find((item) => !item.src.startsWith('data:')) || photos[0]
+    const imageUrl = photo ? new URL(photo.src, window.location.href).href : ''
+    const message = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${pageUrl.href}${imageUrl ? `\n\n${imageUrl}` : ''}`
+
+    window.open(`https://api.whatsapp.com/send?phone=919876543210&text=${encodeURIComponent(message)}`, '_blank', 'noopener')
   }
 
   function buildFilters() {
