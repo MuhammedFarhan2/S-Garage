@@ -124,8 +124,7 @@ async function initVehicle() {
   const shareBtn = document.getElementById('share-btn')
   const shareDialog = document.getElementById('share-dialog')
   const shareCloseBtn = document.getElementById('share-close-btn')
-  const shareInput = document.getElementById('share-input')
-  const shareCopyBtn = document.getElementById('share-copy-btn')
+  const shareImageBtn = document.getElementById('share-image-btn')
 
   document.title = `${car.name} — S Garage · Detail`
   document.getElementById('vehicle-title').textContent = car.name
@@ -149,23 +148,6 @@ async function initVehicle() {
   document.getElementById('spec-list').innerHTML = specs
     .map(([label, value]) => `<div class="spec-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`)
     .join('')
-
-  const shareUrl = (() => {
-    const url = new URL(window.location.href)
-    url.searchParams.set('id', car.id)
-    url.hash = ''
-    return url.href
-  })()
-  shareInput.value = shareUrl
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(shareUrl)
-    } catch {
-      shareInput.select()
-    }
-    shareInput.select()
-  }
 
   const photos = car.photos
   const groups = [...new Set(photos.map((photo) => photo.group || 'Exterior'))]
@@ -224,16 +206,59 @@ async function initVehicle() {
     expandBtn.hidden = !current
   }
 
-  function openCarOnWhatsApp() {
+  async function shareCarImage(photo, shareText) {
+    if (!photo || !navigator.share) return false
+
+    const response = await fetch(photo.src)
+    if (!response.ok) return false
+    let blob = await response.blob()
+
+    if (!['image/jpeg', 'image/png'].includes(blob.type)) {
+      const bitmap = await createImageBitmap(blob)
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      canvas.getContext('2d').drawImage(bitmap, 0, 0)
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+      if (!blob) return false
+    }
+
+    const ext = blob.type === 'image/png' ? 'png' : 'jpg'
+    const baseName = car.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'car'
+    const file = new File([blob], `${baseName}.${ext}`, { type: blob.type })
+
+    if (navigator.canShare && !navigator.canShare({ files: [file] })) return false
+
+    await navigator.share({ files: [file], title: car.name, text: shareText })
+    return true
+  }
+
+  function shareToWhatsApp(onShared) {
+    const photo = currentPhoto() || photos.find((item) => !item.src.startsWith('data:')) || photos[0]
     const pageUrl = new URL(window.location.href)
     pageUrl.searchParams.set('id', car.id)
     pageUrl.hash = ''
-
-    const photo = photos.find((item) => !item.src.startsWith('data:')) || photos[0]
+    const interested = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${pageUrl.href}`
     const imageUrl = photo ? new URL(photo.src, window.location.href).href : ''
-    const message = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${pageUrl.href}${imageUrl ? `\n\n${imageUrl}` : ''}`
+    const fallbackMessage = `${interested}${imageUrl ? `\n\n${imageUrl}` : ''}`
+    const fallback = () => window.open(`https://api.whatsapp.com/send?phone=917736141430&text=${encodeURIComponent(fallbackMessage)}`, '_blank', 'noopener')
 
-    window.open(`https://api.whatsapp.com/send?phone=917736141430&text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    shareCarImage(photo, interested)
+      .then((shared) => {
+        if (shared) {
+          onShared?.()
+          return
+        }
+        fallback()
+      })
+      .catch((error) => {
+        if (error && error.name === 'AbortError') return
+        fallback()
+      })
+  }
+
+  function openCarOnWhatsApp() {
+    shareToWhatsApp()
   }
 
   function buildFilters() {
@@ -425,10 +450,12 @@ async function initVehicle() {
 
   contactOpenBtn.addEventListener('click', openCarOnWhatsApp)
 
-  shareBtn.addEventListener('click', () => openDialog(shareDialog, shareCopyBtn))
+  shareBtn.addEventListener('click', () => openDialog(shareDialog, shareImageBtn))
   wireDialog(shareDialog, shareCloseBtn)
 
-  shareCopyBtn.addEventListener('click', copyLink)
+  shareImageBtn.addEventListener('click', () => {
+    shareToWhatsApp(() => closeDialog(shareDialog))
+  })
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {

@@ -998,6 +998,10 @@ dialog.dialog.dark {
   color: #fff;
 }
 
+.share-copy.share-photo {
+  background: var(--gold);
+}
+
 .share-notice {
   margin-top: 8px;
   font-size: 0.875rem;
