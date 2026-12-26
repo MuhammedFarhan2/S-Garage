@@ -360,7 +360,8 @@ form.addEventListener('submit', async (event) => {
   try {
     await saveCar(car)
   } catch (error) {
-    showError('Could not save the car. Check Firebase configuration and permissions.')
+    console.error('Save failed:', error)
+    showError(`Could not save the car: ${error.message}`)
     return
   }
 
