@@ -21,7 +21,12 @@
       </div>
     </header>
     <main class="bounds listings-main">
-      <div class="cards-grid" id="cards-grid"></div>
+      <div class="cards-grid" id="cards-grid">
+        <div class="loading-state" role="status">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <span>Loading cars…</span>
+        </div>
+      </div>
     </main>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

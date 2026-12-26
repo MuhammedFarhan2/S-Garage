@@ -42,6 +42,12 @@ function attachImageFallback(root) {
 /* ---------- Home page ---------- */
 
 async function renderCards() {
+  cardsGrid.innerHTML = `
+    <div class="loading-state" role="status">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <span>Loading cars…</span>
+    </div>`
+
   let cars = []
   try {
     cars = await loadCars()
@@ -86,7 +92,13 @@ async function renderCards() {
 /* ---------- Vehicle page ---------- */
 
 async function initVehicle() {
-  const car = await getCar(new URLSearchParams(window.location.search).get('id'))
+  let car = null
+  try {
+    car = await getCar(new URLSearchParams(window.location.search).get('id'))
+  } catch (error) {
+    console.error('Failed to load vehicle:', error)
+  }
+  document.getElementById('stage-loading')?.remove()
   if (!car) {
     window.location.replace('home')
     return
