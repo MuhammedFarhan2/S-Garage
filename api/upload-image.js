@@ -6,6 +6,7 @@ function parseMultipart(req) {
     let bb
     try {
       bb = busboy({ headers: req.headers })
+      req.pipe(bb)
     } catch (error) {
       reject(error)
       return
