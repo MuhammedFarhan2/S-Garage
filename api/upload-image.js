@@ -112,7 +112,7 @@ module.exports = async function handler(req, res) {
   form.append('signature', signature)
   form.append('upload_preset', preset)
 
-  const response = await fetch(`https://api.cloudinary.com/v1_2/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload`, {
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload`, {
     method: 'POST',
     body: form,
   })
