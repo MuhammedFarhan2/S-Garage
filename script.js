@@ -233,19 +233,15 @@ async function initVehicle() {
     return true
   }
 
-  function shareToWhatsApp(onShared, phone, mode) {
+  function shareToWhatsApp(onShared) {
     const photo = photos[0]
     const pageUrl = new URL(window.location.href)
     pageUrl.searchParams.set('id', car.id)
     pageUrl.hash = ''
     const link = pageUrl.href
-    const imageUrl = photo ? new URL(photo.src, window.location.href).href : ''
-    const interested = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${link}`
-    const shareText = mode === 'contact' ? interested : link
-    const fallbackMessage = mode === 'contact' ? `${interested}${imageUrl ? `\n\n${imageUrl}` : ''}` : link
-    const fallback = () => window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(fallbackMessage)}`, '_blank', 'noopener')
+    const fallback = () => window.open(`https://api.whatsapp.com/send?phone=917736141430&text=${encodeURIComponent(link)}`, '_blank', 'noopener')
 
-    shareCarImage(photo, shareText)
+    shareCarImage(photo, link)
       .then((shared) => {
         if (shared) {
           onShared?.()
@@ -260,7 +256,15 @@ async function initVehicle() {
   }
 
   function openCarOnWhatsApp() {
-    shareToWhatsApp(undefined, '919876543210', 'contact')
+    const pageUrl = new URL(window.location.href)
+    pageUrl.searchParams.set('id', car.id)
+    pageUrl.hash = ''
+    const link = pageUrl.href
+    const photo = photos[0]
+    const imageUrl = photo ? new URL(photo.src, window.location.href).href : ''
+    const message = `Hi S Garage,\n\nI am interested in your ${car.name}.\n\n${link}${imageUrl ? `\n\n${imageUrl}` : ''}`
+
+    window.open(`https://api.whatsapp.com/send?phone=917736141430&text=${encodeURIComponent(message)}`, '_blank', 'noopener')
   }
 
   function buildFilters() {
@@ -456,7 +460,7 @@ async function initVehicle() {
   wireDialog(shareDialog, shareCloseBtn)
 
   shareImageBtn.addEventListener('click', () => {
-    shareToWhatsApp(() => closeDialog(shareDialog), '917736141430', 'link')
+    shareToWhatsApp(() => closeDialog(shareDialog))
   })
 
   document.addEventListener('keydown', (e) => {
